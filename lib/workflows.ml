@@ -79,7 +79,8 @@ let analyze ~backend ~repeats ~cache_workflow ~merlin_path ~proj_dirs ~data_dir
           in
           let init_cache = Data.init_cache data in
           let run_queries = Data.run_queries data in
-          let stream_query_data ~write id_counter (file, query_type) =
+          let write = Progress.wrap_write progress (Data.write data) in
+          let stream_query_data id_counter (file, query_type) =
             if Merlin.Query_type.is_global query_type then
               let () =
                 let d =
@@ -130,14 +131,14 @@ let analyze ~backend ~repeats ~cache_workflow ~merlin_path ~proj_dirs ~data_dir
                       new_id_counter)
           in
           let _last_sample_id =
+            (* The traversal is done in files -> query_types order. *)
             List.fold_left
               (fun id_counter file ->
                 Progress.start_file progress file;
-                let write = Progress.wrap_write progress (Data.write data) in
                 let new_id_counter =
                   List.fold_left
                     (fun id_counter query_type ->
-                      stream_query_data ~write id_counter (file, query_type))
+                      stream_query_data id_counter (file, query_type))
                     id_counter query_types
                 in
                 Progress.finish_file progress;
