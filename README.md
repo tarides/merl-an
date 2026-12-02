@@ -58,7 +58,7 @@ merl-an benchmark --project src/ --per-file-samples 5 --repeats 5 --data output
 
 #### d. Commands
 
-Used to generate commands and dump them to `commands.json` without executing them.
+Used to generate commands and dump them to `commands.txt` without executing them.
 
 - Example
 
