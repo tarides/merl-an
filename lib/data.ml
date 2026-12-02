@@ -11,11 +11,17 @@ type sample = {
 }
 
 type behavior_config = { full : bool; distilled_data : bool }
-type backend = Performance | Behavior of behavior_config | Benchmark
+
+type backend =
+  | Performance
+  | Behavior of behavior_config
+  | Benchmark
+  | Commands
 
 let performances_file = Fpath.v "performances.json"
 let query_responses_file = Fpath.v "query_responses.json"
 let commands_file = Fpath.v "commands.json"
+let cmd_file = Fpath.v "commands.txt"
 let logs_file = Fpath.v "logs.json"
 let merlin_file = Fpath.v "merlin.json"
 let full_responses_file = Fpath.v "full_responses.json"
@@ -97,6 +103,10 @@ module Command = struct
     Format.fprintf ppf "%s%!" (Yojson.Safe.to_string (yojson_of_t data))
 
   let write oc ~id ~cmd = write_json_line oc pp { sample_id = id; cmd }
+
+  let write_cmd oc (cmd : Merlin.Cmd.t) =
+    let ppf = Format.formatter_of_out_channel oc in
+    Format.fprintf ppf "%s\n%!" (Merlin.Cmd.to_string cmd)
 end
 
 let extract_timings responses =
@@ -448,7 +458,11 @@ let some_file_isnt_writable data_path files =
           false)
     files
 
-type b = Perf of Performance.t | Behav of Behavior.t | Bench of Benchmark.t
+type b =
+  | Perf of Performance.t
+  | Behav of Behavior.t
+  | Bench of Benchmark.t
+  | Cmds
 
 (* TODO: should probably also contain `repeats` and all the other means of configuration  *)
 type t = { commands : out_channel; logs : out_channel; backend : b }
@@ -456,15 +470,22 @@ type t = { commands : out_channel; logs : out_channel; backend : b }
 let init_cache t =
   match t.backend with
   | Perf p -> Merlin.is_server p.merlin
-  | Behav _ -> false
+  | Behav _ | Cmds -> false
   | Bench b -> Merlin.is_server b.merlin
 
+let run_queries t =
+  match t.backend with Perf _ | Behav _ | Bench _ -> true | Cmds -> false
+
 let write t sample =
-  Command.write t.commands ~id:sample.id ~cmd:sample.cmd;
   match t.backend with
-  | Perf p -> Performance.write_analysis_data p sample
-  | Behav b -> Behavior.write_analysis_data b sample t.logs
-  | Bench b -> Benchmark.write_analysis_data b sample
+  | Cmds -> Command.write_cmd t.commands sample.cmd
+  | _ -> (
+      Command.write t.commands ~id:sample.id ~cmd:sample.cmd;
+      match t.backend with
+      | Perf p -> Performance.write_analysis_data p sample
+      | Behav b -> Behavior.write_analysis_data b sample t.logs
+      | Bench b -> Benchmark.write_analysis_data b sample
+      | Cmds -> ())
 
 let persist_logs ~log t = persist_logs ~log t.logs
 
@@ -472,10 +493,15 @@ let all_files = function
   | Performance -> Performance.all_files
   | Behavior _ -> Behavior.all_files
   | Benchmark -> Benchmark.all_files
+  | Commands -> [ cmd_file; logs_file ]
 
 let with_channels backend ~data_dir ~merlin ~proj_paths f =
   with_open_channels (fun open_channel ->
-      let commands = open_channel data_dir commands_file in
+      let commands =
+        match backend with
+        | Commands -> open_channel data_dir cmd_file
+        | _ -> open_channel data_dir commands_file
+      in
       let logs = open_channel data_dir logs_file in
       let run backend = f { commands; logs; backend } in
       match backend with
@@ -485,7 +511,8 @@ let with_channels backend ~data_dir ~merlin ~proj_paths f =
       | Behavior config ->
           Behavior.with_channels config ~data_dir (fun b -> run (Behav b))
       | Benchmark ->
-          Benchmark.with_channels ~data_dir ~merlin (fun b -> run (Bench b)))
+          Benchmark.with_channels ~data_dir ~merlin (fun b -> run (Bench b))
+      | Commands -> run Cmds)
 
 (* TODO: this shouldn't be only exactly data_dir, but all configuration data. and the data should be stored in Data.t as well*)
 let with_data ~backend ~force_yes ~merlin ~data_dir ~proj_paths f =
