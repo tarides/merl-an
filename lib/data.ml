@@ -477,12 +477,15 @@ let run_queries t =
   match t.backend with Perf _ | Behav _ | Bench _ -> true | Cmds -> false
 
 let write t sample =
-  match t.backend with Cmds -> Command.write_cmd t.commands sample.cmd | _ -> Command.write t.commands ~id:sample.id ~cmd:sample.cmd;
   match t.backend with
-  | Perf p -> Performance.write_analysis_data p sample
-  | Behav b -> Behavior.write_analysis_data b sample t.logs
-  | Bench b -> Benchmark.write_analysis_data b sample
-  | Cmds -> ()
+  | Cmds -> Command.write_cmd t.commands sample.cmd
+  | _ -> (
+      Command.write t.commands ~id:sample.id ~cmd:sample.cmd;
+      match t.backend with
+      | Perf p -> Performance.write_analysis_data p sample
+      | Behav b -> Behavior.write_analysis_data b sample t.logs
+      | Bench b -> Benchmark.write_analysis_data b sample
+      | Cmds -> ())
 
 let persist_logs ~log t = persist_logs ~log t.logs
 
@@ -494,7 +497,11 @@ let all_files = function
 
 let with_channels backend ~data_dir ~merlin ~proj_paths f =
   with_open_channels (fun open_channel ->
-      let commands = match backend with Commands -> open_channel data_dir cmd_file | _ -> open_channel data_dir commands_file in
+      let commands =
+        match backend with
+        | Commands -> open_channel data_dir cmd_file
+        | _ -> open_channel data_dir commands_file
+      in
       let logs = open_channel data_dir logs_file in
       let run backend = f { commands; logs; backend } in
       match backend with
