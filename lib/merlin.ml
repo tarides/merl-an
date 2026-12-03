@@ -81,9 +81,13 @@ let untimed_query_generic ~f cmd =
       in
       failwith s
 
-let untimed_query_json cmd =
+let untimed_query_json cmd stderr_path =
   let f = Yojson.Safe.from_channel in
-  untimed_query_generic ~f cmd
+  let full_cmd =
+    Format.sprintf "%s 2>> %s" cmd
+      (Filename.quote (Fpath.to_string stderr_path))
+  in
+  untimed_query_generic ~f full_cmd
 
 let untimed_query_str cmd =
   let f = input_line in
@@ -337,10 +341,10 @@ module Cmd = struct
               let+ loc = retrieve_loc ~query_type loc in
               let first_half s = String.(sub s 0 ((length s / 2) + 1)) in
               Format.asprintf
-                "%a %s -prefix '%s' -position '%a' %s -filename %a < %a"
-                basic_cmd merlin
+                "%a %s -prefix %s -position '%a' %s -filename %a < %a" basic_cmd
+                merlin
                 (Query_type.to_string query_type)
-                (first_half @@ Longident.name li)
+                (Filename.quote @@ first_half @@ Longident.name li)
                 (Location.print_edge Right)
                 loc typing_cache File.pp file File.pp file
           | None ->
@@ -374,29 +378,29 @@ module Cmd = struct
     Format.asprintf "%a errors -filename %a < %a" basic_cmd merlin File.pp file
       File.pp file
 
-  let run_once cmd =
+  let run_once cmd stderr_path =
     (* FIXME: it would be better to catch the exception here. *)
-    let repl = untimed_query_json cmd in
+    let repl = untimed_query_json cmd stderr_path in
     repl
 
-  let run ?(verbose = false) ~repeats cmd =
+  let run ?(verbose = false) ~repeats stderr_path cmd =
     if verbose then Format.printf "%s\n%!" cmd;
     try
       let rec loop responses = function
         | 0 -> responses
         | n ->
-            let new_resp = run_once cmd in
+            let new_resp = run_once cmd stderr_path in
             loop (new_resp :: responses) (n - 1)
       in
       Ok (loop [] repeats)
     with exc -> Error (Logs.Error (Printexc.to_string exc))
 end
 
-let init_cache ?(verbose = false) file merlin =
+let init_cache ?(verbose = false) file stderr_path merlin =
   let cmd = Cmd.some_global_cmd file merlin in
   if verbose then Format.printf "cache warmup: %s\n%!" cmd;
   try
-    let _ = Cmd.run_once cmd in
+    let _ = Cmd.run_once cmd stderr_path in
     Ok ()
   with exc -> Error (Logs.Error (Printexc.to_string exc))
 
@@ -406,14 +410,14 @@ let stop_server { path; _ } =
   | 255 -> ()
   | code -> failwith ("merlin exited with code " ^ string_of_int code)
 
-let check_setup ?(verbose = false) file merlin =
+let check_setup ?(verbose = false) file stderr_path merlin =
   let cmd =
     Format.asprintf "%s single errors -filename %a < %a"
       (Fpath.to_string merlin.path)
       File.pp file File.pp file
   in
   if verbose then Format.printf "check setup: %s\n%!" cmd;
-  match Cmd.run_once cmd with
+  match Cmd.run_once cmd stderr_path with
   | exception exc -> Error (Printexc.to_string exc)
   | resp -> (
       match Response.get_return_class resp with
