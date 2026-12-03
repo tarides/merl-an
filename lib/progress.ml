@@ -19,9 +19,7 @@ let create ~total_files () =
   }
 
 let files_left_str files_left total_files =
-  match files_left with
-  | 1 -> Format.sprintf "1/%d file left" total_files
-  | n -> Format.sprintf "%d/%d files left" n total_files
+  Format.sprintf "Files (%d / %d)" (total_files - files_left) total_files
 
 let queries_str queries =
   match queries with 1 -> "1 query" | n -> Format.sprintf "%d queries" n
