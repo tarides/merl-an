@@ -126,7 +126,8 @@ let analyze ~backend ~repeats ~cache_workflow ~merlin_path ~proj_dirs ~data_dir
               | Some (samples, new_id_counter) -> (
                   match
                     Samples.analyze ~run_queries ~init_cache ~merlin ~repeats
-                      ~stream:write ~filter_outliers ~verbose stderr_path samples
+                      ~stream:write ~filter_outliers ~verbose stderr_path
+                      samples
                   with
                   | Ok () -> new_id_counter
                   | Error log ->
