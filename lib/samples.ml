@@ -78,7 +78,7 @@ let generate ~per_file_samples ~id_counter file query_type =
       Some ({ samples; file; query_type }, id_counter + per_file_samples)
 
 let analyze ~run_queries ~init_cache ~merlin ~repeats ~stream ~filter_outliers
-    ~verbose { samples; file; query_type } =
+    ~verbose stderr_path { samples; file; query_type } =
   let open Result.Syntax in
   if List.is_empty samples then
     Error
@@ -88,7 +88,8 @@ let analyze ~run_queries ~init_cache ~merlin ~repeats ~stream ~filter_outliers
             (Merlin.Query_type.to_string query_type)))
   else
     let* () =
-      if init_cache then Merlin.init_cache ~verbose file merlin else Ok ()
+      if init_cache then Merlin.init_cache ~verbose file stderr_path merlin
+      else Ok ()
     in
     let rec loop samples =
       match samples with
@@ -119,7 +120,9 @@ let analyze ~run_queries ~init_cache ~merlin ~repeats ~stream ~filter_outliers
           in
           let* responses =
             if run_queries then
-              let+ responses = Merlin.Cmd.run ~verbose ~repeats cmd in
+              let+ responses =
+                Merlin.Cmd.run ~verbose ~repeats stderr_path cmd
+              in
               if filter_outliers then fltr_outliers responses else responses
             else (
               if verbose then Format.printf "%s\n%!" (Merlin.Cmd.to_string cmd);
