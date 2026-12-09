@@ -47,6 +47,8 @@ let analyze ~backend ~repeats ~cache_workflow ~merlin_path ~proj_dirs ~data_dir
         let make_sample ~id:_ file = file in
         Reservoir.get_samples ~make_sample ~id_counter:1 reservoir
   in
+  let total_files = List.length files in
+  let progress = Progress.create ~total_files () in
   Fun.protect
     ~finally:(fun () ->
       if Merlin.is_server merlin then Merlin.stop_server merlin else ())
@@ -77,8 +79,8 @@ let analyze ~backend ~repeats ~cache_workflow ~merlin_path ~proj_dirs ~data_dir
           in
           let init_cache = Data.init_cache data in
           let run_queries = Data.run_queries data in
+          let write = Progress.wrap_write progress (Data.write data) in
           let stream_query_data id_counter (file, query_type) =
-            let write = Data.write data in
             if Merlin.Query_type.is_global query_type then
               let () =
                 let d =
@@ -130,7 +132,17 @@ let analyze ~backend ~repeats ~cache_workflow ~merlin_path ~proj_dirs ~data_dir
           in
           let _last_sample_id =
             (* The traversal is done in files -> query_types order. *)
-            List.fold_over_product ~l1:files ~l2:query_types ~init:0
-              stream_query_data
+            List.fold_left
+              (fun id_counter file ->
+                Progress.start_file progress file;
+                let new_id_counter =
+                  List.fold_left
+                    (fun id_counter query_type ->
+                      stream_query_data id_counter (file, query_type))
+                    id_counter query_types
+                in
+                Progress.finish_file progress;
+                new_id_counter)
+              0 files
           in
           Ok ()))
