@@ -1,6 +1,5 @@
+  $ dune build
   $ merl-an -r 1 -s 1 -p files/nested-dir/perf.ml --data=test-data
-  [WARNING] Merlin reported an error on files/nested-dir/perf.ml:
-  No config found for file perf.ml. Try calling 'dune build'.
 
   $ cat test-data/performances.json |
   > jq -c '.timings |= 0
@@ -15,14 +14,16 @@
   {"sample_id":6,"cmd":"ocamlmerlin server errors  -filename files/nested-dir/perf.ml < files/nested-dir/perf.ml"}
 
   $ cat test-data/query_responses.json |
-  > jq -c '.responses |= map (.timing |=
-  > (.clock |= 0
-  > | .cpu |= 0
-  > | .query |= 0
-  > | .reader |= 0
-  > | .typer |= 0
-  > | .error |= 0)
+  > jq -c '.responses |= map (
+  > (.timing |=
+  >   (.clock |= 0
+  >   | .cpu |= 0
+  >   | .query |= 0
+  >   | .reader |= 0
+  >   | .typer |= 0
+  >   | .error |= 0))
+  > | .heap_mbytes |= 0
   > )'
-  {"sample_id":0,"cmd":"ocamlmerlin server case-analysis -start '1:8' -end '1:8'  -filename files/nested-dir/perf.ml < files/nested-dir/perf.ml","responses":[{"class":"return","value":["Other","f614007632aa13103b4c4c2e9ab95545"],"notifications":[],"timing":{"clock":0,"cpu":0,"query":0,"pp":0,"reader":0,"ppx":0,"typer":0,"error":0},"heap_mbytes":1,"cache":{"reader_phase":"miss","ppx_phase":"miss","typer":{"reused":1,"typed":0},"cmt":{"hit":0,"miss":0},"cmi":{"hit":1,"miss":0}},"query_num":1}]}
-  {"sample_id":1,"cmd":"ocamlmerlin server type-enclosing -position '1:8' -index 0  -filename files/nested-dir/perf.ml < files/nested-dir/perf.ml","responses":[{"class":"return","value":["Other","d976df4aa0dc809d3cb09192bcde7448"],"notifications":[],"timing":{"clock":0,"cpu":0,"query":0,"pp":0,"reader":0,"ppx":0,"typer":0,"error":0},"heap_mbytes":1,"cache":{"reader_phase":"miss","ppx_phase":"miss","typer":{"reused":1,"typed":0},"cmt":{"hit":0,"miss":0},"cmi":{"hit":1,"miss":0}},"query_num":3}]}
-  {"sample_id":6,"cmd":"ocamlmerlin server errors  -filename files/nested-dir/perf.ml < files/nested-dir/perf.ml","responses":[{"class":"return","value":["Other","3f0e4c2111989a1e76b988f189dae6ef"],"notifications":[],"timing":{"clock":0,"cpu":0,"query":0,"pp":0,"reader":0,"ppx":0,"typer":0,"error":0},"heap_mbytes":1,"cache":{"reader_phase":"miss","ppx_phase":"miss","typer":{"reused":1,"typed":0},"cmt":{"hit":0,"miss":0},"cmi":{"hit":1,"miss":0}},"query_num":4}]}
+  {"sample_id":0,"cmd":"ocamlmerlin server case-analysis -start '1:8' -end '1:8'  -filename files/nested-dir/perf.ml < files/nested-dir/perf.ml","responses":[{"class":"return","value":["Other","f614007632aa13103b4c4c2e9ab95545"],"notifications":[],"timing":{"clock":0,"cpu":0,"query":0,"pp":0,"reader":0,"ppx":0,"typer":0,"error":0},"heap_mbytes":0,"cache":{"reader_phase":"miss","ppx_phase":"miss","typer":{"reused":1,"typed":0},"cmt":{"hit":0,"miss":0},"cmi":{"hit":1,"miss":0}},"query_num":1}]}
+  {"sample_id":1,"cmd":"ocamlmerlin server type-enclosing -position '1:8' -index 0  -filename files/nested-dir/perf.ml < files/nested-dir/perf.ml","responses":[{"class":"return","value":["Other","d976df4aa0dc809d3cb09192bcde7448"],"notifications":[],"timing":{"clock":0,"cpu":0,"query":0,"pp":0,"reader":0,"ppx":0,"typer":0,"error":0},"heap_mbytes":0,"cache":{"reader_phase":"miss","ppx_phase":"miss","typer":{"reused":1,"typed":0},"cmt":{"hit":0,"miss":0},"cmi":{"hit":1,"miss":0}},"query_num":3}]}
+  {"sample_id":6,"cmd":"ocamlmerlin server errors  -filename files/nested-dir/perf.ml < files/nested-dir/perf.ml","responses":[{"class":"return","value":["Empty"],"notifications":[],"timing":{"clock":0,"cpu":0,"query":0,"pp":0,"reader":0,"ppx":0,"typer":0,"error":0},"heap_mbytes":0,"cache":{"reader_phase":"miss","ppx_phase":"miss","typer":{"reused":1,"typed":0},"cmt":{"hit":0,"miss":0},"cmi":{"hit":1,"miss":0}},"query_num":4}]}
