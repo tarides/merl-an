@@ -150,7 +150,9 @@ end
 
 module Response = struct
   type t = Yojson.Safe.t
-  type value_class = Msg of string | Empty | Other [@@deriving yojson_of]
+
+  type value_class = Msg of string | Empty | Other of string
+  [@@deriving yojson_of]
 
   type return_class = Return of value_class | Failure | Error | Exception
   [@@deriving yojson_of]
@@ -196,14 +198,39 @@ module Response = struct
         `Assoc (List.map map_value_assoc l)
     | other -> other
 
-  let get_return_class = function
+  let classify_value = function
+    | `List [] -> Empty
+    | `String msg -> Msg msg
+    | value ->
+        let hash =
+          Yojson.Safe.to_string value |> Digest.string |> Digest.to_hex
+        in
+        Other hash
+
+  let strip_value resp =
+    match strip_file resp with
+    | `Assoc answer ->
+        let new_answer =
+          List.map
+            (function
+              | "value", v -> ("value", yojson_of_value_class (classify_value v))
+              | x -> x)
+            answer
+        in
+        `Assoc new_answer
+    | _ ->
+        (* fixme *)
+        failwith
+          "Error while stripping merlin response value: response should be an \
+           association list."
+
+  let get_return_class resp =
+    match strip_file resp with
     | `Assoc answer -> (
         match List.assoc "class" answer with
-        | `String "return" -> (
-            match List.assoc "value" answer with
-            | `List [] -> Ok (Return Empty)
-            | `String msg -> Ok (Return (Msg msg))
-            | _ -> Ok (Return Other))
+        | `String "return" ->
+            let value = List.assoc "value" answer in
+            Ok (Return (classify_value value))
         | `String "failure" -> Ok Failure
         | `String "error" -> Ok Error
         | `String "exception" -> Ok Exception

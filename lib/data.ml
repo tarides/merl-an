@@ -88,9 +88,7 @@ module Query_response = struct
   let write_stripped oc ~id ~cmd ~responses =
     let responses =
       List.map
-        (fun resp ->
-          Merlin.Response.(
-            crop_arbitrary_keys [ "value" ] @@ strip_location @@ resp))
+        (fun resp -> Merlin.Response.(strip_value @@ strip_location @@ resp))
         responses
     in
     write_json_line oc pp { sample_id = id; cmd; responses }

@@ -74,7 +74,7 @@ module Response : sig
 
   val yojson_of_t : t -> Yojson.Safe.t
 
-  type value_class = Msg of string | Empty | Other
+  type value_class = Msg of string | Empty | Other of string
   type return_class = Return of value_class | Failure | Error | Exception
 
   val yojson_of_return_class : return_class -> Yojson.Safe.t
@@ -94,6 +94,10 @@ module Response : sig
 
   val strip_location : t -> t
   (** Strip the location in a Merlin response of class [Exception]. *)
+
+  val strip_value : t -> t
+  (** Replace the ["value"] field of a Merlin response with its classified
+      [value_class] (using a hash for [Other]). *)
 
   val get_return_class : t -> (return_class, Logs.t) result
   val get_query_num : t -> (int, Logs.t) result
