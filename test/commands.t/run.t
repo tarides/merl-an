@@ -24,4 +24,4 @@
   ocamlmerlin server locate -look-for ml -position '1:17'  -file $TESTCASE_ROOT/a.ml
   ocamlmerlin server locate -look-for ml -position '1:15'  -file $TESTCASE_ROOT/a.ml
   ocamlmerlin server locate -look-for ml -position '1:19'  -file $TESTCASE_ROOT/a.ml
-  ocamlmerlin server errors  -file $TESTCASE_ROOT/a.ml
+  ocamlmerlin server errors   -file $TESTCASE_ROOT/a.ml
