@@ -119,6 +119,7 @@ module Cmd : sig
     file:File.t ->
     ?li:Longident.t ->
     ?loc:Location.t ->
+    bool ->
     merlin ->
     (t, Logs.t) Result.t
   (** [make ~query_type ~file ~loc merlin] creates a concrete [ocamlmerlin]

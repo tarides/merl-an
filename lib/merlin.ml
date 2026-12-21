@@ -310,7 +310,7 @@ module Cmd = struct
   let to_string cmd = cmd
 
   (* FIXME: instead of having loc optional, it would be nice to have a logic containing: if query_type is local, there's a loc; if it's global, there's none *)
-  let make ~query_type ~file ?li ?loc merlin =
+  let make ~query_type ~file ?li ?loc run_queries merlin =
     let retrieve_loc ~query_type = function
       | Some loc -> Ok loc
       | None ->
@@ -326,50 +326,53 @@ module Cmd = struct
           "-use-typer-cache=no"
         else ""
       in
+      let print_cmd query_params =
+        let print_file =
+          if run_queries then
+            Format.asprintf "-filename %a < %a" File.pp file File.pp file
+          else Format.asprintf "-file %a" File.pp file
+        in
+        Format.asprintf "%a %s %s %s %s" basic_cmd merlin
+          (Query_type.to_string query_type)
+          query_params typing_cache print_file
+      in
       match query_type with
       | Query_type.Locate ->
           let+ loc = retrieve_loc ~query_type loc in
-          Format.asprintf
-            " %a %s -look-for ml -position '%a' %s -filename %a < %a" basic_cmd
-            merlin
-            (Query_type.to_string query_type)
-            (Location.print_edge Right)
-            loc typing_cache File.pp file File.pp file
+          print_cmd
+            (Format.asprintf "-look-for ml -position '%a'"
+               (Location.print_edge Right)
+               loc)
       | Case_analysis ->
           let+ loc = retrieve_loc ~query_type loc in
-          Format.asprintf "%a %s -start '%a' -end '%a' %s -filename %a < %a"
-            basic_cmd merlin
-            (Query_type.to_string query_type)
-            (Location.print_edge Left) loc
-            (Location.print_edge Right)
-            loc typing_cache File.pp file File.pp file
+          print_cmd
+            (Format.asprintf "-start '%a' -end '%a'" (Location.print_edge Left)
+               loc
+               (Location.print_edge Right)
+               loc)
       | Type_enclosing ->
           let+ loc = retrieve_loc ~query_type loc in
-          Format.asprintf "%a %s -position '%a' -index 0 %s -filename %a < %a"
-            basic_cmd merlin
-            (Query_type.to_string query_type)
-            (Location.print_edge Right)
-            loc typing_cache File.pp file File.pp file
+          print_cmd
+            (Format.asprintf "-position '%a' -index 0"
+               (Location.print_edge Right)
+               loc)
       | Occurrences ->
           let+ loc = retrieve_loc ~query_type loc in
-          Format.asprintf "%a %s -identifier-at '%a' %s -filename %a < %a"
-            basic_cmd merlin
-            (Query_type.to_string query_type)
-            (Location.print_edge Right)
-            loc typing_cache File.pp file File.pp file
+          print_cmd
+            (Format.asprintf "-identifier-at '%a'"
+               (Location.print_edge Right)
+               loc)
       | Complete_prefix | Expand_prefix -> (
           (* TODO: for expand-prefix, it might be interesting to modify the source code to introduce an error *)
           match li with
           | Some li ->
               let+ loc = retrieve_loc ~query_type loc in
               let first_half s = String.(sub s 0 ((length s / 2) + 1)) in
-              Format.asprintf
-                "%a %s -prefix '%s' -position '%a' %s -filename %a < %a"
-                basic_cmd merlin
-                (Query_type.to_string query_type)
-                (first_half @@ Longident.name li)
-                (Location.print_edge Right)
-                loc typing_cache File.pp file File.pp file
+              print_cmd
+                (Format.asprintf "-prefix '%s' -position '%a'"
+                   (first_half @@ Longident.name li)
+                   (Location.print_edge Right)
+                   loc)
           | None ->
               Error
                 (Logs.Error
@@ -377,11 +380,7 @@ module Cmd = struct
                       "The sampling workflow didn't collect info about the \
                        longident for %s"
                       (Query_type.to_string query_type))))
-      | Errors ->
-          Result.ok
-          @@ Format.asprintf "%a %s %s -filename %a < %a" basic_cmd merlin
-               (Query_type.to_string query_type)
-               typing_cache File.pp file File.pp file
+      | Errors -> Result.ok @@ print_cmd ""
     in
     let cmd =
       match merlin.cache_workflow with
