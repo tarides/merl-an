@@ -4,7 +4,6 @@ let analyze ~backend ~repeats ~cache_workflow ~merlin_path ~proj_dirs ~data_dir
     ~per_file_samples ~total_samples ~query_types ~filter_outliers ~extensions
     ~force_yes ~verbose =
   let merlin_path = Fpath.v merlin_path in
-  let merlin = Merlin.make merlin_path cache_workflow in
   let proj_path dir =
     let path = Fpath.v dir in
     match backend with
@@ -29,6 +28,8 @@ let analyze ~backend ~repeats ~cache_workflow ~merlin_path ~proj_dirs ~data_dir
         let ts = Int.to_string @@ Int.of_float @@ Unix.time () in
         Fpath.v ("data/" ^ proj_name ^ "+" ^ ts)
   in
+  let stderr_path = Fpath.(data_dir / "merlin_stderr.log") in
+  let merlin = Merlin.make ~path:merlin_path cache_workflow ~stderr_path in
   let proj_paths = List.map proj_path proj_dirs in
   let* all_files = File.get_files ~extensions proj_paths in
   let files =

@@ -50,6 +50,7 @@ type t = {
   cache_workflow : Cache_workflow.t;
   version : Yojson.Safe.t;
   comment : string option;
+  stderr_path : Path.t;
 }
 [@@deriving yojson_of]
 
@@ -89,12 +90,12 @@ let untimed_query_str cmd =
   let f = input_line in
   untimed_query_generic ~f cmd
 
-let make ?comment path cache_workflow =
+let make ?comment ~path cache_workflow ~stderr_path =
   let cmd =
     Printf.sprintf "%s -version" (Cache_workflow.print path cache_workflow)
   in
   let version = `String (untimed_query_str cmd) in
-  { path; cache_workflow; version; comment }
+  { path; cache_workflow; version; comment; stderr_path }
 
 module Query_type = struct
   type t =
@@ -364,10 +365,10 @@ module Cmd = struct
               let+ loc = retrieve_loc ~query_type loc in
               let first_half s = String.(sub s 0 ((length s / 2) + 1)) in
               Format.asprintf
-                "%a %s -prefix '%s' -position '%a' %s -filename %a < %a"
-                basic_cmd merlin
+                "%a %s -prefix %s -position '%a' %s -filename %a < %a" basic_cmd
+                merlin
                 (Query_type.to_string query_type)
-                (first_half @@ Longident.name li)
+                (Filename.quote @@ first_half @@ Longident.name li)
                 (Location.print_edge Right)
                 loc typing_cache File.pp file File.pp file
           | None ->
@@ -395,7 +396,9 @@ module Cmd = struct
       (* query_cmd FIXME!!! *)
       | Full_cache | No_cache | Cmis_cached -> query_cmd
     in
-    Result.ok cmd
+    Result.ok
+      (Format.sprintf "%s 2>> %s" cmd
+         (Filename.quote (Fpath.to_string merlin.stderr_path)))
 
   let some_global_cmd file merlin =
     Format.asprintf "%a errors -filename %a < %a" basic_cmd merlin File.pp file

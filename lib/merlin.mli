@@ -23,7 +23,12 @@ type t
 val pp : Format.formatter -> t -> unit
 val yojson_of_t : t -> Yojson.Safe.t
 
-val make : ?comment:string -> Fpath.t -> Cache_workflow.t -> t
+val make :
+  ?comment:string ->
+  path:Fpath.t ->
+  Cache_workflow.t ->
+  stderr_path:Fpath.t ->
+  t
 (** Create a [t] value by providing the path of where your [ocamlmerlin]
     executable lives and the frontend you want to be used and the id you want to
     attach to it. *)
