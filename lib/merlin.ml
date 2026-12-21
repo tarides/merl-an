@@ -332,46 +332,36 @@ module Cmd = struct
             Format.asprintf "-filename %a < %a" File.pp file File.pp file
           else Format.asprintf "-file %a" File.pp file
         in
-        match query_params with
-        | None ->
-            Format.asprintf "%a %s %s %s" basic_cmd merlin
-              (Query_type.to_string query_type)
-              typing_cache print_file
-        | Some qp ->
-            Format.asprintf "%a %s %s %s %s" basic_cmd merlin
-              (Query_type.to_string query_type)
-              qp typing_cache print_file
+        Format.asprintf "%a %s %s %s %s" basic_cmd merlin
+          (Query_type.to_string query_type)
+          query_params typing_cache print_file
       in
       match query_type with
       | Query_type.Locate ->
           let+ loc = retrieve_loc ~query_type loc in
           print_cmd
-            (Some
-               (Format.asprintf "-look-for ml -position '%a'"
-                  (Location.print_edge Right)
-                  loc))
+            (Format.asprintf "-look-for ml -position '%a'"
+               (Location.print_edge Right)
+               loc)
       | Case_analysis ->
           let+ loc = retrieve_loc ~query_type loc in
           print_cmd
-            (Some
-               (Format.asprintf "-start '%a' -end '%a'"
-                  (Location.print_edge Left) loc
-                  (Location.print_edge Right)
-                  loc))
+            (Format.asprintf "-start '%a' -end '%a'" (Location.print_edge Left)
+               loc
+               (Location.print_edge Right)
+               loc)
       | Type_enclosing ->
           let+ loc = retrieve_loc ~query_type loc in
           print_cmd
-            (Some
-               (Format.asprintf "-position '%a' -index 0"
-                  (Location.print_edge Right)
-                  loc))
+            (Format.asprintf "-position '%a' -index 0"
+               (Location.print_edge Right)
+               loc)
       | Occurrences ->
           let+ loc = retrieve_loc ~query_type loc in
           print_cmd
-            (Some
-               (Format.asprintf "-identifier-at '%a'"
-                  (Location.print_edge Right)
-                  loc))
+            (Format.asprintf "-identifier-at '%a'"
+               (Location.print_edge Right)
+               loc)
       | Complete_prefix | Expand_prefix -> (
           (* TODO: for expand-prefix, it might be interesting to modify the source code to introduce an error *)
           match li with
@@ -379,11 +369,10 @@ module Cmd = struct
               let+ loc = retrieve_loc ~query_type loc in
               let first_half s = String.(sub s 0 ((length s / 2) + 1)) in
               print_cmd
-                (Some
-                   (Format.asprintf "-prefix '%s' -position '%a'"
-                      (first_half @@ Longident.name li)
-                      (Location.print_edge Right)
-                      loc))
+                (Format.asprintf "-prefix '%s' -position '%a'"
+                   (first_half @@ Longident.name li)
+                   (Location.print_edge Right)
+                   loc)
           | None ->
               Error
                 (Logs.Error
@@ -391,7 +380,7 @@ module Cmd = struct
                       "The sampling workflow didn't collect info about the \
                        longident for %s"
                       (Query_type.to_string query_type))))
-      | Errors -> Result.ok @@ print_cmd None
+      | Errors -> Result.ok @@ print_cmd ""
     in
     let cmd =
       match merlin.cache_workflow with
