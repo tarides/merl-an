@@ -25,7 +25,6 @@ val analyze :
   stream:(Data.sample -> unit) ->
   filter_outliers:bool ->
   verbose:bool ->
-  Fpath.t ->
   t ->
   (unit, Logs.t) Result.t
 (** [analyze ~merlin ~repeats data samples] appends new analysis data to [data].

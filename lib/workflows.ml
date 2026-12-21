@@ -29,7 +29,7 @@ let analyze ~backend ~repeats ~cache_workflow ~merlin_path ~proj_dirs ~data_dir
         Fpath.v ("data/" ^ proj_name ^ "+" ^ ts)
   in
   let stderr_path = Fpath.(data_dir / "merlin_stderr.log") in
-  let merlin = Merlin.make merlin_path cache_workflow in
+  let merlin = Merlin.make ~path:merlin_path cache_workflow ~stderr_path in
   let proj_paths = List.map proj_path proj_dirs in
   let* all_files = File.get_files ~extensions proj_paths in
   let files =
@@ -60,9 +60,7 @@ let analyze ~backend ~repeats ~cache_workflow ~merlin_path ~proj_dirs ~data_dir
             match files with
             | [] -> Ok ()
             | sample_file :: _ -> (
-                match
-                  Merlin.check_setup ~verbose sample_file stderr_path merlin
-                with
+                match Merlin.check_setup ~verbose sample_file merlin with
                 | Ok () -> Ok ()
                 | Error err ->
                     let warning_msg =
@@ -89,9 +87,7 @@ let analyze ~backend ~repeats ~cache_workflow ~merlin_path ~proj_dirs ~data_dir
                 let d =
                   let* cmd = Merlin.Cmd.make ~query_type ~file merlin in
                   if run_queries then
-                    let+ responses =
-                      Merlin.Cmd.run ~verbose ~repeats stderr_path cmd
-                    in
+                    let+ responses = Merlin.Cmd.run ~verbose ~repeats cmd in
                     (cmd, responses)
                   else (
                     if verbose then
@@ -128,8 +124,7 @@ let analyze ~backend ~repeats ~cache_workflow ~merlin_path ~proj_dirs ~data_dir
               | Some (samples, new_id_counter) -> (
                   match
                     Samples.analyze ~run_queries ~init_cache ~merlin ~repeats
-                      ~stream:write ~filter_outliers ~verbose stderr_path
-                      samples
+                      ~stream:write ~filter_outliers ~verbose samples
                   with
                   | Ok () -> new_id_counter
                   | Error log ->
