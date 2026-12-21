@@ -94,7 +94,9 @@ let analyze ~run_queries ~init_cache ~merlin ~repeats ~stream ~filter_outliers
       match samples with
       | [] -> Ok ()
       | { id; sample = loc, li } :: rest ->
-          let* cmd = Merlin.Cmd.make ~query_type ~file ?li ~loc merlin in
+          let* cmd =
+            Merlin.Cmd.make ~query_type ~file ?li ~loc run_queries merlin
+          in
           let fltr_outliers responses =
             let open Merlin.Response in
             (* If init_cache is false, then we don't want to filter the first response as it

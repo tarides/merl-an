@@ -84,7 +84,9 @@ let analyze ~backend ~repeats ~cache_workflow ~merlin_path ~proj_dirs ~data_dir
             if Merlin.Query_type.is_global query_type then
               let () =
                 let d =
-                  let* cmd = Merlin.Cmd.make ~query_type ~file merlin in
+                  let* cmd =
+                    Merlin.Cmd.make ~query_type ~file run_queries merlin
+                  in
                   if run_queries then
                     let+ responses = Merlin.Cmd.run ~verbose ~repeats cmd in
                     (cmd, responses)
